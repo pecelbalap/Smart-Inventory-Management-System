@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Inventory — Cosine Similarity</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="dot"></span>
+        <div>
+          <strong>SmartInventory</strong>
+          <small>TF-IDF Cosine Engine</small>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="dashboard">Dashboard Stok</button>
+        <button class="nav-btn" data-tab="restock">Tambah / Restock</button>
+        <button class="nav-btn" data-tab="search">Cari & Substitusi</button>
+        <button class="nav-btn" data-tab="logs">Log Evaluasi</button>
+      </nav>
+      <div class="threshold-box">
+        <div><strong>Threshold Skor</strong></div>
+        <div>≥ 75%: Duplikat Tinggi</div>
+        <div>45–74%: Substitusi</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Dashboard Stok Inventori</h1>
+          <p class="muted">Deteksi duplikat SKU, pencarian semantik, dan rekomendasi alternatif</p>
+        </div>
+        <button id="btnTheme" class="btn ghost" type="button">Light Mode</button>
+      </header>
+
+      <section id="tab-dashboard" class="tab active">
+        <div class="kpis" id="kpiGrid"></div>
+
+        <div class="dash-grid">
+          <div class="card donut-card">
+            <h3>Distribusi Status SKU</h3>
+            <div class="donut-wrap">
+              <svg id="statusDonut" viewBox="0 0 140 140" class="donut-svg" aria-label="Grafik status stok">
+                <circle class="donut-track" cx="70" cy="70" r="50" />
+                <circle id="segAman" class="donut-seg aman" cx="70" cy="70" r="50" />
+                <circle id="segMenipis" class="donut-seg menipis" cx="70" cy="70" r="50" />
+                <circle id="segHabis" class="donut-seg habis" cx="70" cy="70" r="50" />
+              </svg>
+              <div class="donut-center">
+                <strong id="donutTotal">0</strong>
+                <span>SKU</span>
+              </div>
+            </div>
+            <div class="legend" id="donutLegend"></div>
+          </div>
+
+          <div class="card">
+            <div class="toolbar">
+              <select id="filterCategory">
+                <option value="">Semua Kategori</option>
+                <option>Kabel & Charger</option>
+                <option>Kabel & Display</option>
+                <option>Aksesoris Laptop</option>
+                <option>Peripheral</option>
+                <option>Penyimpanan</option>
+                <option>Audio</option>
+              </select>
+              <select id="filterStatus">
+                <option value="">Semua Status</option>
+                <option>Aman</option>
+                <option>Menipis</option>
+                <option>Habis</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>SKU</th><th>Nama Barang</th><th>Kategori</th><th>Stok</th><th>Min</th><th>Status</th><th>Update</th>
+                  </tr>
+                </thead>
+                <tbody id="itemsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-restock" class="tab">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Form Input / Restock</h3>
+            <label>Nama Barang</label>
+            <input id="inName" placeholder="Contoh: USB Type C Cable 1 Meter" />
+            <label>Kategori</label>
+            <select id="inCategory">
+              <option>Kabel & Charger</option>
+              <option>Kabel & Display</option>
+              <option>Aksesoris Laptop</option>
+              <option>Peripheral</option>
+              <option>Penyimpanan</option>
+              <option>Audio</option>
+            </select>
+            <label>Spesifikasi</label>
+            <textarea id="inSpecs" rows="3" placeholder="Fast charging 60W, nylon braided"></textarea>
+            <div class="row-2">
+              <div><label>Jumlah Masuk</label><input id="inQty" type="number" min="1" value="10" /></div>
+              <div><label>Min. Stok</label><input id="inMin" type="number" min="1" value="5" /></div>
+            </div>
+            <div class="actions">
+              <button id="btnMerge" class="btn primary" disabled>Gabungkan ke SKU Terpilih</button>
+              <button id="btnNewSku" class="btn ghost" disabled>Buat SKU Baru</button>
+            </div>
+            <div id="restockMsg" class="msg"></div>
+          </div>
+
+          <div class="card">
+            <h3>Live Cosine Similarity Alert</h3>
+            <div id="liveAlert" class="alert neutral">Ketik nama barang untuk mengecek kemiripan.</div>
+            <div id="matchList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-search" class="tab">
+        <div class="card">
+          <div class="search-row">
+            <input id="searchInput" placeholder="Cari barang... mis. kabel charger type c fast charging" />
+            <button id="btnSearch" class="btn primary">Cari</button>
+            <button id="btnSaveLog" class="btn ghost">Simpan ke Log</button>
+          </div>
+        </div>
+        <div id="searchResults"></div>
+      </section>
+
+      <section id="tab-logs" class="tab">
+        <div class="card table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th><th>Aktivitas</th><th>Kueri</th><th>SKU Terdekat</th><th>Skor</th><th>Keputusan</th>
+              </tr>
+            </thead>
+            <tbody id="logsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
